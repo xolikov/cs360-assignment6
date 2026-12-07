@@ -12,11 +12,19 @@ function statusLabel(status) {
   return STATUS_LABELS[status] ?? "Open";
 }
 
-function determinePriority(impact, age) {
-  if (impact === "high" || age >= HIGH_PRIORITY_AGE_HOURS) {
+function isHighPriority(impact, ageHours) {
+  return impact === "high" || ageHours >= HIGH_PRIORITY_AGE_HOURS;
+}
+
+function isMediumPriority(impact, ageHours) {
+  return impact === "medium" || ageHours >= OVERDUE_HOURS;
+}
+
+function determinePriority(impact, ageHours) {
+  if (isHighPriority(impact, ageHours)) {
     return "HIGH";
   }
-  if (impact === "medium" || age >= OVERDUE_HOURS) {
+  if (isMediumPriority(impact, ageHours)) {
     return "MEDIUM";
   }
   return "LOW";
@@ -36,34 +44,34 @@ function createEmptyCounts() {
 
 function summarizeRequests(requests, nowText) {
   const counts = createEmptyCounts();
-  const d = [];
+  const reportRows = [];
 
-  for (const item of requests) {
-    const age = hoursSince(item.createdAt, nowText);
-    if (Number.isNaN(age)) {
-      throw new Error(`Invalid date in request ${item.id}`);
+  for (const request of requests) {
+    const ageHours = hoursSince(request.createdAt, nowText);
+    if (Number.isNaN(ageHours)) {
+      throw new Error(`Invalid date in request ${request.id}`);
     }
 
     counts.total += 1;
-    if (item.status in counts) {
-      counts[item.status] += 1;
+    if (request.status in counts) {
+      counts[request.status] += 1;
     }
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
+    if (isOverdueFor(request.createdAt, nowText, request.status)) {
       counts.overdue += 1;
     }
 
-    const x = determinePriority(item.impact, age);
-    d.push({
-      id: item.id,
-      priority: x,
-      priorityRank: PRIORITY_RANK[x],
-      age,
-      status: item.status,
-      title: item.title,
+    const priority = determinePriority(request.impact, ageHours);
+    reportRows.push({
+      id: request.id,
+      priority,
+      priorityRank: PRIORITY_RANK[priority],
+      age: ageHours,
+      status: request.status,
+      title: request.title,
     });
   }
 
-  return { counts, rows: d };
+  return { counts, rows: reportRows };
 }
 
 function compareReportRows(left, right) {
