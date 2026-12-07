@@ -1,35 +1,22 @@
 import { formatAge, hoursSince } from "./format.js";
+import {
+  HIGH_PRIORITY_AGE_HOURS,
+  OVERDUE_HOURS,
+  PRIORITY_RANK,
+  STATUS_LABELS,
+  STATUS_RANK,
+} from "./policy.js";
 import { isOverdueFor } from "./week.js";
 
-const statusRank = {
-  open: 1,
-  "in-progress": 2,
-  blocked: 3,
-  review: 4,
-  done: 5,
-};
-
-function statusLabel(st) {
-  if (st === "in-progress") {
-    return "In progress";
-  }
-  if (st === "blocked") {
-    return "Blocked";
-  }
-  if (st === "review") {
-    return "Review";
-  }
-  if (st === "done") {
-    return "Done";
-  }
-  return "Open";
+function statusLabel(status) {
+  return STATUS_LABELS[status] ?? "Open";
 }
 
 function determinePriority(impact, age) {
-  if (impact === "high" || age >= 72) {
+  if (impact === "high" || age >= HIGH_PRIORITY_AGE_HOURS) {
     return "HIGH";
   }
-  if (impact === "medium" || age >= 24) {
+  if (impact === "medium" || age >= OVERDUE_HOURS) {
     return "MEDIUM";
   }
   return "LOW";
@@ -69,7 +56,7 @@ function summarizeRequests(requests, nowText) {
     d.push({
       id: item.id,
       priority: x,
-      priorityRank: x === "HIGH" ? 3 : x === "MEDIUM" ? 2 : 1,
+      priorityRank: PRIORITY_RANK[x],
       age,
       status: item.status,
       title: item.title,
@@ -86,7 +73,7 @@ function compareReportRows(left, right) {
   if (left.age !== right.age) {
     return right.age - left.age;
   }
-  return statusRank[left.status] - statusRank[right.status];
+  return STATUS_RANK[left.status] - STATUS_RANK[right.status];
 }
 
 function formatReport(counts, rows) {
